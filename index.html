@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Scale Check</title>
+<style>
+*{box-sizing:border-box}body{background:#102423;color:#ecf6ef;font:17px/1.5 system-ui;margin:7vh auto;padding:20px;max-width:620px}h1{letter-spacing:-1px;margin:0}p,small{color:#b7cdc9}fieldset{border:0;padding:0;margin:24px 0;display:flex;gap:12px}legend{font-weight:700;margin-bottom:8px}label{flex:1;min-width:0}input,select{display:block;width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #567671;color:inherit;background:#193431}output{display:block;background:#bcfacd;color:#103323;padding:18px;border-radius:12px;font-weight:650;white-space:pre-line}
+</style>
+<h1>Print Scale Check</h1>
+<p>Enter the current model size, desired height and usable printer volume. Scale all three axes together.</p>
+<main></main><output aria-live="polite"></output>
+<p>Example: 2.5 inches equals 63.5 mm. Check the final fit in your slicer with supports and brim. This tool assumes a fixed orientation.</p>
+<small>Save this file as index.html and open it in any modern browser. Works offline.</small>
+<script>
+const main = document.querySelector('main');
+const result = document.querySelector('output');
+function row(title, labels, values) {
+  const group = document.createElement('fieldset');
+  const legend = document.createElement('legend');
+  legend.textContent = title;
+  group.append(legend);
+  main.append(group);
+  return labels.map((text,i) => {
+    const label = document.createElement('label');
+    label.textContent = text;
+    const field = document.createElement('input');
+    field.type = 'number';
+    field.step = 'any';
+    field.value = values[i];
+    label.append(field);
+    group.append(label);
+    return field;
+  });
+}
+const axes = ['X','Y','Z'];
+const model = row('Model (mm)',axes,[80,60,100]);
+const [height] = row('Target',['Height'],[2.5]);
+height.closest('fieldset').insertAdjacentHTML('beforeend','<label>Unit<select><option value="25.4">inches</option><option value="1">mm</option><option value="10">cm</option></select></label>');
+const bed = row('Usable build volume (mm)',axes,[220,220,250]);
+function update() {
+  const z = height.valueAsNumber * document.querySelector('select').value;
+  const scale = z / model[2].valueAsNumber;
+  const size = model.map((v,i) => i===2 ? z : v.valueAsNumber * scale);
+  if (![...size,scale,...bed.map(v=>v.valueAsNumber),...model.map(v=>v.valueAsNumber)].every(v=>Number.isFinite(v) && v>0)) {
+    result.textContent = 'Enter a positive number in every field.';
+    return;
+  }
+  const over = axes.filter((_,i)=>size[i] > bed[i].valueAsNumber + 1e-9);
+  result.textContent = 'Uniform scale: '+(scale*100).toFixed(2)+'%\n'+size.map(v=>v.toFixed(2)).join(' × ')+' mm\n'+(over.length ? 'Too large on '+over.join(', ') : 'Fits within the entered volume');
+}
+main.addEventListener('input',update);
+update();
+</script></html>
