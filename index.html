@@ -22,7 +22,7 @@ output{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 svg{width:100%;display:block;margin:15px auto}#status{font-weight:700}
 aside button{background:#adf6c9;color:#103735;width:100%;margin-top:18px;border:0}
 button:disabled{opacity:.5;cursor:default}footer{font-size:14px;color:#47625a}
-@media(max-width:740px){section{grid-template-columns:1fr}.row{gap:7px}}
+@media(max-width:740px){section{grid-template-columns:1fr}.row{gap:7px}fieldset:nth-child(2) .row{display:grid;grid-template-columns:1fr 1fr}fieldset:nth-child(2) label:nth-child(2){grid-column:1/-1;grid-row:1}input[type=number]{padding-inline:6px;appearance:textfield}input::-webkit-inner-spin-button{appearance:none}button{min-height:44px}}
 @media print{button{display:none}aside,strong{background:white;color:black}svg{display:none}}
 </style>
 <main>
@@ -31,11 +31,11 @@ button:disabled{opacity:.5;cursor:default}footer{font-size:14px;color:#47625a}
 <fieldset><legend>Model dimensions · mm</legend><div class="row" id="model"></div></fieldset>
 <fieldset><legend>Match a dimension</legend><div class="row">
 <label>Axis<select id="axis"><option>X</option><option>Y</option><option selected>Z</option></select></label>
-<label>Target<input id="target" type="number" step="any" value="2.5"></label>
+<label>Target<input id="target" type="number" inputmode="decimal" step="any" value="2.5"></label>
 <label>Unit<select id="unit"><option value="25.4">in</option><option value="1">mm</option><option value="10">cm</option></select></label>
 </div></fieldset>
 <fieldset><legend>Usable build volume · mm</legend><div class="row" id="bed"></div></fieldset>
-<label>Clearance per side · mm<input id="gap" type="number" step="any" min="0" value="3"></label>
+<label>Clearance per side · mm<input id="gap" type="number" inputmode="decimal" step="any" min="0" value="3"></label>
 <p><label><input type="checkbox" id="turn"> Rotate 90° on the bed</label></p>
 <button id="print">Print / Save PDF</button>
 </article>
@@ -77,7 +77,7 @@ function fields(id,values){
     const label=document.createElement('label');
     label.textContent='XYZ'[i];
     const input=document.createElement('input');
-    input.type='number';
+    input.type='number'; input.inputMode='decimal';
     input.step='any';
     input.value=value;
     label.append(input);
@@ -115,7 +115,10 @@ function update(){
     box('bar',296,205-size[2]*h/2,23,size[2]*h,color);
     el('limit').textContent='Maximum scale here: '+fmt(max*100)+'%';
     fit.disabled=false;
-    fit.onclick=()=>{target.value=String(max*a[i]/Number(unit.value));update()};
+    fit.onclick=()=>{const exact=max*a[i]/Number(unit.value);
+      const precision=10**(6-Math.floor(Math.log10(exact)));
+      target.value=String(+(Math.floor(exact*precision)/precision).toPrecision(7));
+      update()};
   }catch(error){
     out.textContent=error.message;
     svg.style.display='none';
